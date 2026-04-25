@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🖤 嘉豪程度测试 | 你到底有多嘉豪？</title>
+  <style>
+    /* ===== 全局重置 & 暗黑底色 ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0c14;
+      --surface:   #111422;
+      --card:      #161927;
+      --border:    #1e2a45;
+      --accent:    #1a6fff;
+      --accent2:   #00cfff;
+      --danger:    #ff3b6b;
+      --text:      #c8d6f0;
+      --muted:     #5a6a8a;
+      --gold:      #ffd700;
+      --glow:      rgba(26,111,255,0.45);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ===== 背景粒子 ===== */
+    #bg-canvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ===== 包裹容器 ===== */
+    #app {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+
+    /* ===== 通用卡片 ===== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 32px;
+      width: 100%; max-width: 680px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.6), 0 0 20px var(--glow);
+      animation: fadeIn .45s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideLeft {
+      from { opacity: 0; transform: translateX(60px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .slide-in { animation: slideLeft .4s cubic-bezier(.22,.68,0,1.2) both; }
+
+    /* ===== 欢迎页 ===== */
+    #start-page .big-title {
+      font-size: clamp(1.7rem, 5vw, 2.6rem);
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.25;
+      background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 50%, var(--danger) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      letter-spacing: 2px;
+    }
+    #start-page .sub-title {
+      text-align: center;
+      color: var(--muted);
+      font-size: .95rem;
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+    #start-page .mask-icon {
+      font-size: 4.5rem;
+      text-align: center;
+      display: block;
+      margin: 22px 0 18px;
+      filter: drop-shadow(0 0 14px var(--accent));
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+    #start-page .intro-text {
+      font-size: .9rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+      margin-bottom: 28px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    #start-page .intro-text span {
+      color: var(--accent2);
+      font-weight: 700;
+    }
+
+    /* ===== 按钮 ===== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px;
+      padding: 14px 36px;
+      border: none; border-radius: 50px;
+      font-size: 1.05rem; font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s, filter .15s;
+      position: relative; overflow: hidden;
+      letter-spacing: 1px;
+    }
+    .btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background .2s;
+    }
+    .btn:active { transform: scale(.95); }
+    .btn:active::after { background: rgba(255,255,255,.12); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #0040cc 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(26,111,255,.55);
+      width: 100%;
+      font-size: 1.15rem;
+    }
+    .btn-primary:hover { filter: brightness(1.15); box-shadow: 0 4px 30px rgba(26,111,255,.75); }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger) 0%, #aa0033 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(255,59,107,.45);
+      width: 100%;
+      font-size: 1.05rem;
+      margin-top: 14px;
+    }
+    .btn-danger:hover { filter: brightness(1.15); }
+
+    /* ===== 进度区 ===== */
+    .progress-wrap {
+      margin-bottom: 24px;
+    }
+    .progress-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .82rem; color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-label .q-num {
+      font-size: 1rem; font-weight: 700; color: var(--accent2);
+    }
+    .progress-bar-bg {
+      width: 100%; height: 8px;
+      background: var(--surface);
+      border-radius: 99px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+      border-radius: 99px;
+      transition: width .5s cubic-bezier(.22,.68,0,1.2);
+      box-shadow: 0 0 10px var(--accent2);
+    }
+
+    /* ===== 题目 ===== */
+    .question-num-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: .78rem; font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+    .question-text {
+      font-size: clamp(1rem, 3vw, 1.25rem);
+      font-weight: 700;
+      line-height: 1.6;
+      color: #e8eeff;
+      margin-bottom: 28px;
+      letter-spacing: .5px;
+    }
+
+    /* ===== 选项 ===== */
+    .options-list {
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .option-btn {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .15s, box-shadow .2s;
+      text-align: left;
+      color: var(--text);
+      font-size: .98rem;
+      line-height: 1.55;
+      position: relative; overflow: hidden;
+    }
+    .option-btn .opt-key {
+      min-width: 34px; height: 34px;
+      background: var(--border);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: .9rem;
+      color: var(--accent2);
+      transition: background .2s, color .2s;
+      flex-shrink: 0;
+    }
+    .option-btn:hover {
+      border-color: var(--accent2);
+      background: #1a2038;
+      transform: translateX(4px);
+      box-shadow: 0 0 16px var(--glow);
+    }
+    .option-btn:hover .opt-key { background: var(--accent); color: #fff; }
+
+    .option-btn.selected {
+      border-color: var(--accent2);
+      background: linear-gradient(90deg, #0d2050 0%, #0a1830 100%);
+      box-shadow: 0 0 22px rgba(0,207,255,.25);
+    }
+    .option-btn.selected .opt-key {
+      background: var(--accent2); color: #000;
+    }
+    .option-btn.correct  { border-color: #00e676 !important; background: #0a2418 !important; }
+    .option-btn.wrong    { border-color: var(--danger) !important; background: #2a0a14 !important; }
+
+    /* ===== 波纹点击特效 ===== */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(0,207,255,.3);
+      transform: scale(0);
+      animation: ripple-anim .55s linear;
+      pointer-events: none;
+    }
+    @keyframes ripple-anim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ===== 导航按钮区 ===== */
+    .nav-wrap {
+      margin-top: 28px;
+      display: flex; gap: 12px;
+    }
+    .btn-next {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px var(--glow);
+      font-size: 1.05rem;
+    }
+    .btn-next:hover { filter: brightness(1.15); }
+    .btn-next:disabled {
+      opacity: .4; cursor: not-allowed;
+      filter: none; box-shadow: none;
+      transform: none !important;
+    }
+
+    /* ===== 结果页 ===== */
+    #result-page { text-align: center; }
+
+    .result-emoji {
+      font-size: 5rem;
+      display: block;
+      margin-bottom: 10px;
+      animation: pop .5s cubic-bezier(.22,.68,0,1.6);
+    }
+    @keyframes pop {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .result-score-wrap {
+      display: flex; align-items: baseline; justify-content: center; gap: 6px;
+      margin: 12px 0 6px;
+    }
+    .result-score {
+      font-size: clamp(3.5rem, 12vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--danger) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(255,215,0,.45));
+    }
+    .result-score-unit {
+      font-size: 1.3rem; color: var(--muted); font-weight: 700;
+    }
+
+    .result-level {
+      font-size: clamp(1.3rem, 4vw, 1.9rem);
+      font-weight: 900;
+      color: var(--accent2);
+      letter-spacing: 2px;
+      margin: 8px 0 18px;
+      text-shadow: 0 0 20px rgba(0,207,255,.5);
+    }
+
+    .result-comment {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text);
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .result-comment::before {
+      content: '🖤 专属评语';
+      display: block;
+      font-size: .78rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .score-bar-wrap {
+      width: 100%; height: 12px;
+      background: var(--surface);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 0 0 24px;
+      border: 1px solid var(--border);
+    }
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--gold) 60%, var(--danger) 100%);
+      border-radius: 99px;
+      transition: width 1.2s cubic-bezier(.22,.68,0,1.2);
+      box-shadow: 0 0 12px rgba(255,215,0,.4);
+    }
+
+    /* ===== 评分档位小卡片 ===== */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .level-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: .75rem;
+      text-align: center;
+      line-height: 1.5;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    .level-chip.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(255,215,0,.35);
+      background: linear-gradient(135deg, #1a1200 0%, #1a1800 100%);
+    }
+    .level-chip .lc-range { font-weight: 700; color: var(--accent2); font-size: .82rem; }
+    .level-chip .lc-name  { font-weight: 900; color: #e8eeff; }
+    .level-chip.active .lc-name { color: var(--gold); }
+
+    /* ===== 闪烁徽章 ===== */
+    .badge-blink {
+      display: inline-block;
+      animation: blink 1.5s step-start infinite;
+      color: var(--danger);
+      font-size: .85rem;
+      font-weight: 700;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 480px) {
+      .card { padding: 24px 18px; }
+      .option-btn { padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="app">
+
+  <!-- ===== 欢迎页 ===== -->
+  <div id="start-page" class="card">
+    <h1 class="big-title">🖤 嘉豪程度测试 🖤</h1>
+    <p class="sub-title">— 校园高冷哥程度自测 · 共 20 题 · 100 分制 —</p>
+    <span class="mask-icon">😷</span>
+    <p class="intro-text">
+      你日常穿<span>黑卫衣+黑口罩</span>吗？<br/>
+      走路有没有<span>插兜高冷范</span>？<br/>
+      深夜刷<span>艾伦沃克</span>、<span>emo伤感文案</span>刷个不停？<br/>
+      <br/>
+      👇 来测测你到底有多<span>嘉豪</span>！
+    </p>
+    <button class="btn btn-primary" id="btn-start" onclick="startQuiz()">
+      🔥 开始测试，冲！
+    </button>
+  </div>
+
+  <!-- ===== 答题页 ===== -->
+  <div id="quiz-page" class="card" style="display:none;">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span class="badge-blink">▶ 正在测试中</span>
+        <span class="q-num" id="q-counter">0 / 20</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="question-area"></div>
+
+    <div class="nav-wrap">
+      <button class="btn btn-next" id="btn-next" onclick="nextQuestion()" disabled>
+        下一题 →
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 结果页 ===== -->
+  <div id="result-page" class="card" style="display:none;">
+    <span class="result-emoji" id="result-emoji">🖤</span>
+    <div class="result-score-wrap">
+      <span class="result-score" id="result-score">0</span>
+      <span class="result-score-unit">/ 100 分</span>
+    </div>
+    <div class="result-level" id="result-level">—</div>
+
+    <div class="score-bar-wrap">
+      <div class="score-bar-fill" id="score-bar" style="width:0%"></div>
+    </div>
+
+    <div class="result-comment" id="result-comment"></div>
+
+    <div class="levels-grid" id="levels-grid"></div>
+
+    <button class="btn btn-primary" onclick="resetQuiz()">🔄 重新测试</button>
+    <button class="btn btn-danger" onclick="shareResult()">📤 截图分享结果</button>
+  </div>
+
+</div>
+
+<script>
+/* ========================================
+   数据层：20 道题目
+   ======================================== */
+const QUESTIONS = [
+  {
+    text: "Q1 你日常出门穿搭？",
+    opts: [
+      "普通校服 / 休闲衣服，干净简单",
+      "深色衣服居多，偶尔穿卫衣",
+      "常穿黑色连帽衫，喜欢戴帽子",
+      "常驻黑卫衣 + 黑口罩，全脸遮挡"
+    ]
+  },
+  {
+    text: "Q2 走路姿势是什么样？",
+    opts: [
+      "正常走路，放松随意",
+      "偶尔抬头挺胸，稍微端着",
+      "走路放慢，低头耍酷",
+      "走路拽拽的、插兜、低头高冷范"
+    ]
+  },
+  {
+    text: "Q3 你的听歌偏好？",
+    opts: [
+      "流行歌、民谣、热门歌曲",
+      "偶尔听纯音乐",
+      "喜欢伤感纯音、卡点 BGM",
+      "只爱电音、慢摇、DJ、艾伦沃克"
+    ]
+  },
+  {
+    text: "Q4 拍照会怎么拍？",
+    opts: [
+      "正脸合照，大方露脸",
+      "侧脸、简单随手拍",
+      "只拍背影、局部、不露脸",
+      "挡脸、拍鞋子、影子、暗黑氛围感"
+    ]
+  },
+  {
+    text: "Q5 你的社交签名 / 个签？",
+    opts: [
+      "正常文案、搞笑文案、空白",
+      "普通短句，简单干净",
+      "有点小 emo、伤感短句",
+      "全是心碎文案、孤独语录、非主流语录"
+    ]
+  },
+  {
+    text: "Q6 上课 / 课间状态？",
+    opts: [
+      "正常聊天打闹，性格开朗",
+      "安静发呆，不怎么闹事",
+      "故意沉默，假装高冷",
+      "独来独往，装忧郁、装孤独"
+    ]
+  },
+  {
+    text: "Q7 刷短视频爱看什么？",
+    opts: [
+      "搞笑、游戏、美食、日常",
+      "动漫、影视剪辑",
+      "卡点视频、伤感剪辑",
+      "抽象精神小伙、音量哥、嘉豪类视频"
+    ]
+  },
+  {
+    text: "Q8 有没有模仿过网红耍帅动作？",
+    opts: [
+      "从来没有",
+      "偶尔刷到看看而已",
+      "私下偷偷模仿过",
+      "经常模仿，走路拍照全照搬"
+    ]
+  },
+  {
+    text: "Q9 熬夜情况？",
+    opts: [
+      "早睡早起，作息规律",
+      "偶尔晚睡",
+      "经常熬夜玩手机",
+      "天天熬夜，深夜 emo 刷视频"
+    ]
+  },
+  {
+    text: "Q10 口罩使用习惯？",
+    opts: [
+      "只有生病 / 需要才戴",
+      "出门偶尔戴一下",
+      "出门习惯性戴口罩",
+      "口罩焊在脸上，常年不摘"
+    ]
+  },
+  {
+    text: "Q11 朋友圈 / 空间发内容？",
+    opts: [
+      "日常、生活、搞笑内容",
+      "很少发，偶尔分享",
+      "多发风景、深夜感慨",
+      "全是破防、孤独、暗黑文案"
+    ]
+  },
+  {
+    text: "Q12 会不会玩音量键跳舞？",
+    opts: [
+      "完全不会，没兴趣",
+      "见过但从来不玩",
+      "偶尔跟风试一下",
+      "经常玩，熟练各种卡点"
+    ]
+  },
+  {
+    text: "Q13 对待社交交友？",
+    opts: [
+      "朋友多，外向好相处",
+      "圈子小，正常交友",
+      "刻意冷淡，不爱聊天",
+      "拒绝社交，打造高冷孤人设定"
+    ]
+  },
+  {
+    text: "Q14 喜欢什么色调风格？",
+    opts: [
+      "亮色、白色、彩色、清新",
+      "中性色，不挑风格",
+      "深色、灰色、暗系",
+      "纯黑、暗黑、冷色调到底"
+    ]
+  },
+  {
+    text: "Q15 心情不好会怎么做？",
+    opts: [
+      "找人聊天、发泄、听歌放松",
+      "自己静静待一会",
+      "发伤感文案暗示心情",
+      "深夜破防、假装抑郁、自我 emo"
+    ]
+  },
+  {
+    text: "Q16 穿搭配件喜好？",
+    opts: [
+      "什么都不带，简约为主",
+      "偶尔戴手表、普通配饰",
+      "喜欢帽子、围巾暗系配饰",
+      "帽子 + 口罩 + 手链，全套高冷装备"
+    ]
+  },
+  {
+    text: "Q17 对待网络抽象梗？",
+    opts: [
+      "看不懂，也不想了解",
+      "知道一点，不跟风",
+      "能看懂，偶尔玩梗",
+      "深度沉迷，全套嘉豪梗烂熟"
+    ]
+  },
+  {
+    text: "Q18 现实说话性格？",
+    opts: [
+      "话多开朗，大大方方",
+      "中等话量，内敛正常",
+      "话很少，故意冷淡",
+      "惜字如金，装酷不说话"
+    ]
+  },
+  {
+    text: "Q19 喜欢的氛围感？",
+    opts: [
+      "热闹、阳光、轻松氛围",
+      "平淡安静就好",
+      "冷清、安静的环境",
+      "阴暗、孤独、高冷破碎感"
+    ]
+  },
+  {
+    text: "Q20 别人说你高冷抽象，你会？",
+    opts: [
+      "完全不像，直接否认",
+      "无所谓，不 care",
+      "有点符合，默认接受",
+      "完美贴合，以此为人设"
+    ]
+  }
+];
+
+/* A=0, B=2, C=4, D=5 */
+const SCORES = [0, 2, 4, 5];
+const OPT_KEYS = ['A', 'B', 'C', 'D'];
+
+const LEVELS = [
+  { min: 0,  max: 20,  name: "纯良正常人",   emoji: "😇",
+    comment: "完全不沾嘉豪，阳光老实人，跟抽象高冷哥毫无关系" },
+  { min: 21, max: 45,  name: "入门小嘉豪",   emoji: "😏",
+    comment: "偶尔偷偷装酷，有点小高冷潜质，轻度嘉豪萌芽" },
+  { min: 46, max: 70,  name: "标准正宗嘉豪", emoji: "😎",
+    comment: "校园高冷哥实锤，穿搭 + 人设全中，标准抽象少年" },
+  { min: 71, max: 90,  name: "顶级抽象嘉豪", emoji: "🖤",
+    comment: "氛围感拉满，全班公认高冷男神，嘉豪重度患者" },
+  { min: 91, max: 100, name: "究极嘉豪战神", emoji: "😷",
+    comment: "纯种嘉豪本体，全网天花板，黑口罩电音高冷哥代言人" }
+];
+
+/* ========================================
+   状态
+   ======================================== */
+let currentQ = 0;
+let answers  = new Array(QUESTIONS.length).fill(-1);
+let selectedNow = -1;
+
+/* ========================================
+   页面切换
+   ======================================== */
+function showPage(id) {
+  ['start-page','quiz-page','result-page'].forEach(p => {
+    document.getElementById(p).style.display = 'none';
+  });
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.classList.remove('slide-in');
+  void el.offsetWidth; // reflow
+  el.classList.add('slide-in');
+}
+
+/* ========================================
+   开始测试
+   ======================================== */
+function startQuiz() {
+  currentQ   = 0;
+  answers    = new Array(QUESTIONS.length).fill(-1);
+  selectedNow = -1;
+  showPage('quiz-page');
+  renderQuestion();
+}
+
+/* ========================================
+   渲染当前题目
+   ======================================== */
+function renderQuestion() {
+  const q   = QUESTIONS[currentQ];
+  const pct = Math.round(currentQ / QUESTIONS.length * 100);
+
+  document.getElementById('q-counter').textContent = `${currentQ + 1} / ${QUESTIONS.length}`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('btn-next').disabled = true;
+
+  selectedNow = answers[currentQ]; // 恢复已选（如有）
+
+  const area = document.getElementById('question-area');
+  area.innerHTML = `
+    <div class="question-num-badge">第 ${currentQ + 1} 题 / 共 ${QUESTIONS.length} 题</div>
+    <div class="question-text">${q.text}</div>
+    <div class="options-list" id="options-list">
+      ${q.opts.map((opt, i) => `
+        <button class="option-btn ${selectedNow === i ? 'selected' : ''}"
+                onclick="selectOption(this, ${i}, event)"
+                data-idx="${i}">
+          <span class="opt-key">${OPT_KEYS[i]}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  if (selectedNow !== -1) {
+    document.getElementById('btn-next').disabled = false;
+  }
+
+  // 区域动画
+  area.classList.remove('slide-in');
+  void area.offsetWidth;
+  area.classList.add('slide-in');
+}
+
+/* ========================================
+   选择选项
+   ======================================== */
+function selectOption(btn, idx, evt) {
+  // 波纹特效
+  createRipple(btn, evt);
+
+  const list = document.getElementById('options-list');
+  list.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  selectedNow       = idx;
+  answers[currentQ] = idx;
+
+  document.getElementById('btn-next').disabled = false;
+}
+
+function createRipple(btn, evt) {
+  const r    = document.createElement('span');
+  r.classList.add('ripple');
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.4;
+  const x    = (evt ? evt.clientX - rect.left : rect.width/2) - size/2;
+  const y    = (evt ? evt.clientY - rect.top  : rect.height/2) - size/2;
+  r.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px`;
+  btn.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+}
+
+/* ========================================
+   下一题 / 提交
+   ======================================== */
+function nextQuestion() {
+  if (selectedNow === -1) return;
+
+  if (currentQ < QUESTIONS.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+/* ========================================
+   计算并显示结果
+   ======================================== */
+function showResult() {
+  const total = answers.reduce((sum, a) => sum + (a >= 0 ? SCORES[a] : 0), 0);
+  const level = LEVELS.find(l => total >= l.min && total <= l.max) || LEVELS[0];
+
+  document.getElementById('result-emoji').textContent  = level.emoji;
+  document.getElementById('result-level').textContent  = level.name;
+  document.getElementById('result-comment').innerHTML  =
+    `<strong>${level.name}</strong><br/>${level.comment}`;
+
+  // 分数动画
+  const scoreEl = document.getElementById('result-score');
+  scoreEl.textContent = '0';
+  let cur = 0;
+  const SCORE_ANIMATION_STEPS = 40;
+  const step = Math.ceil(total / SCORE_ANIMATION_STEPS);
+  const timer = setInterval(() => {
+    cur = Math.min(cur + step, total);
+    scoreEl.textContent = cur;
+    if (cur >= total) clearInterval(timer);
+  }, 30);
+
+  // 进度条
+  setTimeout(() => {
+    document.getElementById('score-bar').style.width = total + '%';
+  }, 150);
+
+  // 档位网格
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = LEVELS.map(l => `
+    <div class="level-chip ${l.name === level.name ? 'active' : ''}">
+      <div class="lc-range">${l.min}~${l.max}分</div>
+      <div class="lc-name">${l.name}</div>
+    </div>
+  `).join('');
+
+  showPage('result-page');
+}
+
+/* ========================================
+   重新测试
+   ======================================== */
+function resetQuiz() {
+  showPage('start-page');
+}
+
+/* ========================================
+   分享（截图提示）
+   ======================================== */
+function shareResult() {
+  alert('📸 请截图保存你的嘉豪战绩，发给朋友让他们也来测一测！');
+}
+
+/* ========================================
+   背景粒子 canvas
+   ======================================== */
+(function initCanvas() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const COLORS = ['#1a6fff','#00cfff','#ff3b6b','#8844ff'];
+
+  function Particle() {
+    this.reset = function() {
+      this.x  = Math.random() * W;
+      this.y  = Math.random() * H;
+      this.r  = Math.random() * 2 + .5;
+      this.vx = (Math.random() - .5) * .35;
+      this.vy = (Math.random() - .5) * .35;
+      this.a  = Math.random() * .55 + .1;
+      this.c  = COLORS[Math.floor(Math.random() * COLORS.length)];
+    };
+    this.reset();
+  }
+
+  const PARTICLE_COUNT = 90;
+  for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) p.reset();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = p.a;
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
